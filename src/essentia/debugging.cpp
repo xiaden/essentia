@@ -116,6 +116,7 @@ void Logger::flush() {
 
 void Logger::debug(DebuggingModule module, const string& msg, bool resetHeader) {
   if (module & activatedDebugLevels) {
+    std::lock_guard<std::mutex> lock(_mutex);
     if (_addHeader) {
       _msgQueue.push_back(E_STRINGIFY(debugModuleDescription(module)      // module name
                                       + string(debugIndentLevel * 8, ' ') // indentation
@@ -132,18 +133,21 @@ void Logger::debug(DebuggingModule module, const string& msg, bool resetHeader) 
 
 void Logger::info(const string& msg) {
   if (!infoLevelActive) return;
+  std::lock_guard<std::mutex> lock(_mutex);
   _msgQueue.push_back(E_STRINGIFY(GREEN_FONT << "[   INFO   ] " << RESET_FONT << msg << '\n'));
   flush();
 }
 
 void Logger::warning(const string& msg) {
   if (!warningLevelActive) return;
+  std::lock_guard<std::mutex> lock(_mutex);
   _msgQueue.push_back(E_STRINGIFY(YELLOW_FONT << "[ WARNING  ] " << RESET_FONT << msg << '\n'));
   flush();
 }
 
 void Logger::error(const string& msg) {
   if (!errorLevelActive) return;
+  std::lock_guard<std::mutex> lock(_mutex);
   _msgQueue.push_back(E_STRINGIFY(RED_FONT << "[  ERROR   ] " << RESET_FONT << msg << '\n'));
   flush();
 }

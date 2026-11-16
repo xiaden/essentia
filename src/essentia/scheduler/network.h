@@ -200,7 +200,7 @@ class Network {
    * Last instance of Network created, 0 if it has been deleted or if
    * no network has been created yet.
    */
-  static Network* lastCreated;
+  static thread_local Network* lastCreated;
 
  protected:
   bool _takeOwnership;

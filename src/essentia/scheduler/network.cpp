@@ -164,7 +164,9 @@ vector<NetworkNode*> NetworkNode::addVisibleDependencies(map<Algorithm*, Network
 }
 
 
-Network* Network::lastCreated = 0;
+// Per thread: networks run on the thread that built them, and several threads
+// may run networks at once (Nomarr decodes in parallel once the GIL is released).
+thread_local Network* Network::lastCreated = 0;
 
 Network::Network(Algorithm* generator, bool takeOwnership) : _takeOwnership(takeOwnership),
                                                              _generator(generator),
@@ -278,7 +280,7 @@ bool Network::runStep() {
   E_DEBUG(ENetwork, "-------- Running generator loop index " << gen->nProcess << " --------");
 
   E_DEBUG(EScheduler, dash << " Buffer states before running generator, nProcess = " << gen->nProcess << " " << dash);
-  printNetworkBufferFillState();
+  printBufferFillState();
 #endif
 
   // first run the generator once
@@ -333,7 +335,9 @@ bool Network::runStep() {
           E_WARNING("You may want to consider resizing one of the output buffers of " <<
                     "this algorithm for better performance");
           */
-          printNetworkBufferFillState();
+          // This network's own state: the global "last created" network may be
+          // another thread's, or already deleted.
+          printBufferFillState();
         }
       } while (status == OK);
 
@@ -969,6 +973,7 @@ void Network::printBufferFillState() {
 void printNetworkBufferFillState() {
   if (!Network::lastCreated) {
     E_WARNING("No network created, or last created network has been deleted...");
+    return;
   }
 
   Network::lastCreated->printBufferFillState();

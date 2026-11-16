@@ -21,6 +21,7 @@
 #define ESSENTIA_DEBUGGING_H
 
 #include <deque>
+#include <mutex>
 #include <string>
 #include <algorithm> // for std::max
 #include <climits> // for INT_MAX
@@ -109,6 +110,7 @@ void setDebugLevelForTimeIndex(int index);
  */
 class Logger {
  protected:
+  std::mutex _mutex;  // guards _msgQueue and _addHeader: any thread may log
   std::deque<std::string> _msgQueue;
   bool _addHeader;
 
