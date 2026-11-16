@@ -340,12 +340,25 @@ PyObject* PyAlgorithm::compute(PyAlgorithm* self, PyObject* args) {
   // are correctly bound), we can safely call the compute() method.
   E_DEBUG(EPyBindings, PY_ALGONAME << ": computing...");
 
+  // Release the GIL while the algorithm runs. compute() works only on the C++
+  // inputs and outputs bound above and never touches Python objects, so other
+  // threads (heartbeats, ONNX inference) keep running during a long decode.
+  // The argument tuple keeps any borrowed input buffers alive until we return.
+  bool computeFailed = false;
+  string computeError;
+  Py_BEGIN_ALLOW_THREADS
   try {
     self->algo->compute();
   }
   catch (const exception& e) {
+    computeFailed = true;
+    computeError = e.what();
+  }
+  Py_END_ALLOW_THREADS
+
+  if (computeFailed) {
     ostringstream msg;
-    msg << "In " << self->algo->name() << ".compute: " << e.what();
+    msg << "In " << self->algo->name() << ".compute: " << computeError;
     PyErr_SetString(PyExc_RuntimeError, msg.str().c_str());
 
     // clean up temp vars
