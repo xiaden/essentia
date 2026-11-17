@@ -36,7 +36,7 @@ AudioLoader::~AudioLoader() {
 
     av_freep(&_buffer);
     av_freep(&_md5Encoded);
-    av_freep(&_decodedFrame);
+    av_frame_free(&_decodedFrame);  // frees the frame and the buffers it references
 }
 
 void AudioLoader::configure() {
@@ -176,6 +176,8 @@ void AudioLoader::closeAudioFile() {
     // free AVPacket using modern API
     // TODO: use a variable for whether _packet is initialized or not
     av_packet_unref(&_packet);
+    // openAudioFile allocates a new frame for every file: free this file's one here.
+    av_frame_free(&_decodedFrame);
     _demuxCtx = 0;
     _audioCtx = 0;
     _streams.clear();
@@ -219,6 +221,9 @@ AlgorithmStatus AudioLoader::process() {
 
     // read frames until we get a good one
     do {
+        // A packet from another stream (an m4a's cover art, a timecode track) is skipped
+        // by this loop; drop its buffer before reading over it, or it leaks once per file.
+        av_packet_unref(&_packet);
         int result = av_read_frame(_demuxCtx, &_packet);
         //E_DEBUG(EAlgorithm, "AudioLoader: called av_read_frame(), got result = " << result);
         if (result != 0) {
