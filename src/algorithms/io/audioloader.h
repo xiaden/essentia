@@ -81,8 +81,10 @@ class AudioLoader : public Algorithm {
 
 
  public:
+  // _packet() zeroes the packet: a file that opens but fails before av_init_packet
+  // (empty, unsupported codec) is still unreffed by closeAudioFile.
   AudioLoader() : Algorithm(), _buffer(0),  _demuxCtx(0),
-	          _audioCtx(0), _audioCodec(0), _decodedFrame(0),
+	          _audioCtx(0), _audioCodec(0), _packet(), _decodedFrame(0),
             _convertCtxAv(0), _configured(false) {
 
     declareOutput(_audio, 1, "audio", "the input audio signal");
